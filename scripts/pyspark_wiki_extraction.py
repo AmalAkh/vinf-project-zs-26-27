@@ -5,6 +5,7 @@ from pyspark.sql.types import (
     StructField,
     StringType,
     LongType,
+    ArrayType
 )
 import os
 from pathlib import Path
@@ -132,8 +133,22 @@ schema = StructType([
 
 df = spark.read.parquet(os.path.join(INPUT_FILES_PATH, "aircraft_articles/"))
 
+
+METRIC_PARAMETER_FIELDS = {
+    "maximum_speed_kph": ("Maximum Speed", r"^\s*([\d,]+(?:\.\d+)?)\s*kph\b"),
+    "service_ceiling_m": ("Service Ceiling", r"^\s*([\d,]+(?:\.\d+)?)\s*m\b"),
+    "operational_range_km": ("Operational Range", r"^\s*([\d,]+(?:\.\d+)?)\s*km\b"),
+    "rate_of_climb_m_per_min": ("Rate-of-Climb", r"^\s*([\d,]+(?:\.\d+)?)\s*m\s*/\s*min\b"),
+    "length_m": ("Length", r"^\s*([\d,]+(?:\.\d+)?)\s*m\b"),
+    "width_m": ("Width", r"^\s*([\d,]+(?:\.\d+)?)\s*m\b"),
+    "height_m": ("Height", r"^\s*([\d,]+(?:\.\d+)?)\s*m\b"),
+    "empty_weight_kg": ("Empty Weight", r"^\s*([\d,]+(?:\.\d+)?)\s*kg\b"),
+    "mtow_kg": ("MTOW", r"^\s*([\d,]+(?:\.\d+)?)\s*kg\b"),
+    "cruise_speed_kph": ("Cruise Speed", r"^\s*([\d,]+(?:\.\d+)?)\s*kph\b")
+}
+
 # extract infobox, categories etc.
-new_df = df.select("title", "text",
+wiki_extracted_df = df.select("title", "text",
     F.regexp_extract("text", REGEX_PATTERNS["INFOBOX"], 1).alias("infobox"),
     F.regexp_extract("text", REGEX_PATTERNS["VARIANTS_SECTION"], 1).alias("variants_raw"),
     F.regexp_extract("text", REGEX_PATTERNS["CATEGORIES"],1).alias("categories"),
@@ -144,7 +159,7 @@ new_df = df.select("title", "text",
 # field regex is anchored to each parameter line, so cleaning newlines here
 # would merge all parameters into the first field's value.
 
-new_df = new_df.select("title", "text", "categories",
+wiki_extracted_df = wiki_extracted_df.select("title", "text", "categories",
     "infobox",
     F.regexp_replace(F.regexp_replace("variants_raw", REGEX_PATTERNS["WIKI_FILE"], ""), REGEX_PATTERNS["CLEANING_GENERAL"], "").alias("variants_raw"),
     "specs_box",
@@ -154,21 +169,21 @@ new_df = new_df.select("title", "text", "categories",
 )
 
 print("Before")
-print(new_df.count())
+print(wiki_extracted_df.count())
 
-new_df = new_df.filter(
+wiki_extracted_df = wiki_extracted_df.filter(
     F.regexp_count(
         F.col("infobox"),
         F.lit(REGEX_PATTERNS["MIL_AIRCRAFT"])
     ) > 0
 )
 
-new_df = new_df.filter(
+wiki_extracted_df = wiki_extracted_df.filter(
     F.regexp_count(F.col("infobox"), F.lit(r"\|")) > 0
 )
 print("After")
 
-print(new_df.count())
+print(wiki_extracted_df.count())
 
 # final extraction
 def extract_field_map(column):
@@ -189,7 +204,7 @@ def extract_field_map(column):
     return F.map_from_arrays(keys, cleaned_values)
 
 
-new_df  = new_df.select("title", "categories", "first_section",
+wiki_extracted_df  = wiki_extracted_df.select("title", "categories", "first_section",
     F.map_from_arrays(
         F.regexp_extract_all("variants_raw", F.lit(REGEX_PATTERNS["VARIANT"]), 1),
         F.regexp_extract_all("variants_raw", F.lit(REGEX_PATTERNS["VARIANT"]), 2)
@@ -197,7 +212,6 @@ new_df  = new_df.select("title", "categories", "first_section",
     extract_field_map(F.col("infobox")).alias("info"),
     extract_field_map(F.col("specs_box")).alias("specs")
 )
-
 
 
 spark.conf.set("spark.sql.caseSensitive", "true")
@@ -208,6 +222,8 @@ original_site_schema = StructType([
     StructField("content_clear", StringType()),
     StructField("armament", StringType()),
     StructField("propulsion", StringType()),
+    StructField("role", ArrayType(StringType())),
+    StructField("variants", ArrayType(StringType())),
     StructField("paramaters", StructType([
         StructField("Maximum Speed", StringType()),
         StructField("Service Ceiling", StringType()),
@@ -237,18 +253,6 @@ original_site_df = original_site_df.withColumn("title_key", normalize_key(F.col(
 
 original_site_df = original_site_df.filter(F.col("content_clear") != "")
 
-METRIC_PARAMETER_FIELDS = {
-    "maximum_speed_kph": ("Maximum Speed", r"^\s*([\d,]+(?:\.\d+)?)\s*kph\b"),
-    "service_ceiling_m": ("Service Ceiling", r"^\s*([\d,]+(?:\.\d+)?)\s*m\b"),
-    "operational_range_km": ("Operational Range", r"^\s*([\d,]+(?:\.\d+)?)\s*km\b"),
-    "rate_of_climb_m_per_min": ("Rate-of-Climb", r"^\s*([\d,]+(?:\.\d+)?)\s*m\s*/\s*min\b"),
-    "length_m": ("Length", r"^\s*([\d,]+(?:\.\d+)?)\s*m\b"),
-    "width_m": ("Width", r"^\s*([\d,]+(?:\.\d+)?)\s*m\b"),
-    "height_m": ("Height", r"^\s*([\d,]+(?:\.\d+)?)\s*m\b"),
-    "empty_weight_kg": ("Empty Weight", r"^\s*([\d,]+(?:\.\d+)?)\s*kg\b"),
-    "mtow_kg": ("MTOW", r"^\s*([\d,]+(?:\.\d+)?)\s*kg\b"),
-}
-
 for field_name, (parameter_name, metric_pattern) in METRIC_PARAMETER_FIELDS.items():
     metric_value = F.regexp_extract(
         F.col("paramaters").getField(parameter_name),
@@ -261,84 +265,129 @@ for field_name, (parameter_name, metric_pattern) in METRIC_PARAMETER_FIELDS.item
     )
 
 
+info = F.col("info")
+specs = F.col("specs")
 
 
-
-new_df = new_df.withColumn("title_key", normalize_key(F.col("title")))
-
-new_df.select("first_section").show(truncate=False, n=10)
-
-
-
-merged_df_inner = (
-    original_site_df.alias("original").
-    join(new_df.alias("wiki"), original_site_df["title_key"] == new_df["title_key"], how="inner").select(
-        F.col("original.title").alias("title"),
-        F.col("original.year"),
-        F.col("original.country"),
-        F.col("original.content_clear"),
-        F.col("original.armament"),
-        F.col("original.propulsion"),
-        F.col("original.paramaters"),
-        *[F.col(f"original.{field_name}") for field_name in METRIC_PARAMETER_FIELDS],
-        F.col("wiki.title").alias("wiki_title"),
-        F.col("wiki.categories"),
-        F.col("wiki.variants"),
-        F.col("wiki.info"),
-        F.col("wiki.specs"),
-        F.col("original.title_key").alias("title_key")
-    )
+wiki_extracted_df = wiki_extracted_df.select(
+    info["name"].alias("title"),
+    "categories",
+    "variants",
+    F.regexp_extract(
+        F.concat_ws(" ", info["introduction"], info["first_flight"]),
+        r"\b(\d{4})\b", 1,
+    ).alias("year"),
+    info["national_origin"].alias("country"),
+    F.col("first_section").alias("first_section"),
+    F.concat_ws("; ", *[
+        specs[key] for key in [
+            "armament", "guns", "bombs", "missiles", "rockets",
+            "hardpoints", "hardpoint capacity", "hardpoint bombs",
+            "hardpoint missiles", "hardpoint rockets", "hardpoint other",
+        ]
+    ]).alias("armament"),
+    F.concat_ws("; ", *[
+        specs[f"eng{i} name"] for i in range(1, 4)
+    ]).alias("propulsion"),
+    specs["max speed kmh"].alias("maximum_speed_kph"),
+    specs["ceiling m"].alias("service_ceiling_m"),
+    specs["range km"].alias("operational_range_km"),
+    specs["climb rate ms"].alias("rate_of_climb_m_per_min"),
+    specs["length m"].alias("length_m"),
+    specs["width m"].alias("width_m"),
+    specs["height m"].alias("height_m"),
+    specs["empty weight kg"].alias("empty_weight_kg"),
+    specs["max takeoff weight kg"].alias("mtow_kg"),
+    specs["cruise speed kmh"].alias("cruise_speed_kph"),
 )
 
+
+for field_name in METRIC_PARAMETER_FIELDS:
+    wiki_extracted_df = wiki_extracted_df.withColumn(
+        field_name,
+        F.expr(
+            f"try_cast(regexp_replace(`{field_name}`, ',', '') AS DOUBLE)"
+        ),
+    )
+
+wiki_extracted_df = wiki_extracted_df.withColumn(
+    "rate_of_climb_m_per_min",
+    F.col("rate_of_climb_m_per_min") * 60,
+)
+wiki_extracted_df = wiki_extracted_df.withColumn("title_key", normalize_key(F.col("title")))
+
+
+wiki_extracted_df.show(n=20)
+
+
+
+
 merged_df = (
-    original_site_df.alias("original").
-    join(new_df.alias("wiki"), original_site_df["title_key"] == new_df["title_key"], how="full_outer").select(
-        F.col("original.title").alias("title"),
-        F.col("original.year"),
-        F.col("original.country"),
+    original_site_df.alias("original")
+    .join(
+        wiki_extracted_df.alias("wiki"),
+        original_site_df["title_key"] == wiki_extracted_df["title_key"],
+        how="full_outer",
+    )
+    .select(
         F.coalesce(
-            F.col("original.content_clear"),
-            F.col("wiki.first_section")
-        ).alias("content"),
-        F.col("original.armament"),
-        F.col("original.propulsion"),
-        F.col("original.paramaters"),
-        *[F.col(f"original.{field_name}") for field_name in METRIC_PARAMETER_FIELDS],
+            F.col("original.title"), F.col("wiki.title")
+        ).alias("title"),
+        F.coalesce(
+            F.col("original.year"), F.col("wiki.year")
+        ).alias("year"),
+        F.coalesce(
+            F.col("original.country"), F.col("wiki.country")
+        ).alias("country"),
+        F.coalesce(
+            F.col("original.content_clear"), F.col("wiki.first_section")
+        ).alias("content_clear"),
+        F.coalesce(
+            F.col("original.armament"), F.col("wiki.armament")
+        ).alias("armament"),
+        F.coalesce(
+            F.col("original.propulsion"), F.col("wiki.propulsion")
+        ).alias("propulsion"),
+        *[
+            F.coalesce(
+                F.col(f"original.{field_name}"),
+                F.col(f"wiki.{field_name}"),
+            ).alias(field_name)
+            for field_name in METRIC_PARAMETER_FIELDS
+        ],
         F.col("wiki.title").alias("wiki_title"),
-        F.col("wiki.categories"),
-        F.col("wiki.variants"),
-        F.col("wiki.info"),
-        F.col("wiki.specs"),
-  
-        F.col("original.title_key").alias("title_key")
+
+
+        F.coalesce(
+            F.when(
+                F.size(F.col("original.role")) > 0,
+                F.concat_ws("; ", F.col("original.role")),
+            ),
+            F.col("wiki.categories"),
+        ).alias("categories"),
+        F.coalesce(
+            F.col("original.variants"),
+            F.transform(
+                F.map_entries(F.col("wiki.variants")),
+                lambda entry: F.concat_ws(
+                    " - ", entry["key"], entry["value"]
+                ),
+            ),
+        ).alias("variants"),
+        F.coalesce(
+            F.col("original.title_key"), F.col("wiki.title_key")
+        ).alias("title_key"),
     )
 )
-
-
-'''
-merged_df = (
-    original_site_df.alias("original").
-    join(new_df.alias("wiki"), original_site_df["title_key"] == new_df["title_key"], "inner")
-)
-'''
-'''
-merged_df = merged_df.withColumn("ratio", F.levenshtein("original.title_key", "wiki.title_key"))
-merged_df.select("wiki.title_key", "original.title_key", "ratio").show(1300, truncate=False)
-
-'''
-
-
-
-
 
 print(original_site_df.count())
 print(merged_df.count())
-print(merged_df_inner.count())
+#print(merged_df_inner.count())
 
 
-merged_df_inner.printSchema()
+#merged_df_inner.printSchema()
 
-merged_df_inner.select(*METRIC_PARAMETER_FIELDS.keys()).show(truncate=True, n=10)
+#merged_df_inner.select(*METRIC_PARAMETER_FIELDS.keys()).show(truncate=True, n=10)
 
 merged_df.write.mode("overwrite").json(
     OUTPUT_FILES_PATH + "aircraft_articles_after_join"
