@@ -27,18 +27,29 @@ OUTPUT_FILES_PATH = "/Users/amalakhmadinurov/Desktop/ZS_2026_2027/VINF/Project/d
 
 
 
+def _template_body_pattern(max_nested_depth=8):
+    """Build a Java-regex fragment for template contents with bounded nesting."""
+    atom = r"[^{}]++|\{(?!\{)|\}(?!\})"
+    for _ in range(max_nested_depth):
+        atom = "(?:" + atom + r"|\{\{(?:" + atom + r")*+\}\})"
+    return "(?:" + atom + ")*+"
+
+
+BALANCED_TEMPLATE_BODY = _template_body_pattern()
+
+
 REGEX_PATTERNS = {
-    "INFOBOX_FIELDS":(
-    r"(?m)^[ \t]*\|[ \t]*"
-    r"([A-Za-z_][A-Za-z0-9_]*)"
-    r"[ \t]*=[ \t]*(.*)$"
-    ),
+    "INFOBOX_FIELDS":r"(?m)^[ \t]*\|[ \t]*([^=\r\n]+?)[ \t]*=[ \t]*(.*?)[ \t]*$",
     "INFOBOX":(
-        r"(?s)\{\{Infobox aircraft(.*?)\}\}"
+        r"(?is)\{\{\s*Infobox[ _]+aircraft\b("
+        + BALANCED_TEMPLATE_BODY
+        + r")\}\}"
     ),
 
     "SPECS":(
-        r"(?s)\{\{Aircraft specs(.*?)\}\}"
+        r"(?is)\{\{\s*Aircraft[ _]+specs\b("
+        + BALANCED_TEMPLATE_BODY
+        + r")\}\}"
     ),
     
     "VARIANTS_SECTION": (
@@ -69,7 +80,9 @@ REGEX_PATTERNS = {
         r"(?is)\[\[(?:File|Image):(?:[^\[\]]|\[\[[^\[\]]*\]\])*\]\]"
     ),
     "FIRST_SECTION":(
-        r"(?s)\}\}\s*\n\n(.*?\n\n)"
+        r"(?is)\{\{\s*Infobox[ _]+aircraft\b"
+        + BALANCED_TEMPLATE_BODY
+        + r"\}\}[ \t]*\r?\n[ \t]*\r?\n(.*?\r?\n[ \t]*\r?\n)"
     ),
  "MIL_AIRCRAFT": (
     r"(?i)\b(?:"
@@ -127,12 +140,14 @@ new_df = df.select("title", "text",
     F.regexp_extract("text", REGEX_PATTERNS["SPECS"], 1).alias("specs_box"),
     F.regexp_extract("text", REGEX_PATTERNS["FIRST_SECTION"], 1).alias("first_section")
 )
-# cleaning
+# Keep box line breaks and nested markup intact until field extraction. The
+# field regex is anchored to each parameter line, so cleaning newlines here
+# would merge all parameters into the first field's value.
 
 new_df = new_df.select("title", "text", "categories",
-    F.regexp_replace(F.regexp_replace("infobox", REGEX_PATTERNS["WIKI_FILE"], ""), REGEX_PATTERNS["CLEANING_GENERAL"], "").alias("infobox"),
+    "infobox",
     F.regexp_replace(F.regexp_replace("variants_raw", REGEX_PATTERNS["WIKI_FILE"], ""), REGEX_PATTERNS["CLEANING_GENERAL"], "").alias("variants_raw"),
-    F.regexp_replace(F.regexp_replace("specs_box", REGEX_PATTERNS["WIKI_FILE"], ""), REGEX_PATTERNS["CLEANING_GENERAL"], "").alias("specs_box"),
+    "specs_box",
     F.regexp_replace(F.regexp_replace("first_section", REGEX_PATTERNS["WIKI_FILE"], ""), REGEX_PATTERNS["CLEANING_GENERAL"], "").alias("first_section")
     
 
@@ -156,19 +171,31 @@ print("After")
 print(new_df.count())
 
 # final extraction
+def extract_field_map(column):
+    keys = F.regexp_extract_all(
+        column, F.lit(REGEX_PATTERNS["INFOBOX_FIELDS"]), 1
+    )
+    values = F.regexp_extract_all(
+        column, F.lit(REGEX_PATTERNS["INFOBOX_FIELDS"]), 2
+    )
+    cleaned_values = F.transform(
+        values,
+        lambda value: F.regexp_replace(
+            F.regexp_replace(value, REGEX_PATTERNS["WIKI_FILE"], ""),
+            REGEX_PATTERNS["CLEANING_GENERAL"],
+            "",
+        ),
+    )
+    return F.map_from_arrays(keys, cleaned_values)
+
+
 new_df  = new_df.select("title", "categories", "first_section",
     F.map_from_arrays(
         F.regexp_extract_all("variants_raw", F.lit(REGEX_PATTERNS["VARIANT"]), 1),
         F.regexp_extract_all("variants_raw", F.lit(REGEX_PATTERNS["VARIANT"]), 2)
     ).alias("variants"),
-    F.map_from_arrays(
-        F.regexp_extract_all("infobox", F.lit(REGEX_PATTERNS["INFOBOX_FIELDS"]), 1),
-        F.regexp_extract_all("infobox", F.lit(REGEX_PATTERNS["INFOBOX_FIELDS"]), 2)
-    ).alias("info"),
-    F.map_from_arrays(
-            F.regexp_extract_all("specs_box", F.lit(REGEX_PATTERNS["INFOBOX_FIELDS"]), 1),
-            F.regexp_extract_all("specs_box", F.lit(REGEX_PATTERNS["INFOBOX_FIELDS"]), 2)
-    ).alias("specs")
+    extract_field_map(F.col("infobox")).alias("info"),
+    extract_field_map(F.col("specs_box")).alias("specs")
 )
 
 
