@@ -37,14 +37,11 @@ lucene.initVM(vmargs=["-Djava.awt.headless=true"])
 
 # Fields requiring exact matching
 EXACT_FIELDS = {
-    "id", "country", "categories",
-    "info.manufacturer",
-    "info.primary_user", "info.status", 
-    "info.first_flight", "info.introduction", "info.status"
+    "title_key", "country", "categories"
 }
 
 # Numeric fields
-INTEGER_FIELDS = {"year", "info.number_built", ""}
+INTEGER_FIELDS = {"year"}
 DOUBLE_FIELDS = {
     "maximum_speed_kph",
     "service_ceiling_m",
@@ -55,12 +52,13 @@ DOUBLE_FIELDS = {
     "height_m",
     "empty_weight_kg",
     "mtow_kg",
+    "cruise_speed_kph",
 }
 
 # Text field
 TEXT_FIELDS = {
-    "info.propulsion", "armament",
-    "content"
+    "propulsion", "armament",
+    "content_clear"
 }
 
 def flatten(data, prefix=""):
@@ -92,12 +90,6 @@ def create_document(record):
         if value is None or value == "":
             continue
 
-        # Keep compatibility with your original index
-        name = {
-            "title_key": "id",
-            "content_clear": "content"
-        }.get(name, name)
-
         if name in INTEGER_FIELDS:
             try:
                 doc.add(IntField(name, int(value), Field.Store.YES))
@@ -113,7 +105,7 @@ def create_document(record):
                 continue
 
         elif name == "categories":
-            for category in str(value).split("|"):
+            for category in str(value).split(";"):
                 category = category.strip()
                 if category:
                     doc.add(StringField(
@@ -123,10 +115,11 @@ def create_document(record):
                         name+"_not_exact", category, Field.Store.NO
                     ))
 
-
-
         elif name in EXACT_FIELDS:
             doc.add(StringField(name, str(value), Field.Store.YES))
+
+        elif name in TEXT_FIELDS:
+            doc.add(TextField(name, str(value), Field.Store.YES))
 
         else:
             doc.add(TextField(name, str(value), Field.Store.YES))
@@ -185,12 +178,12 @@ def search_documents(query_text):
 
     field_boosts = {
         "title": 3.0,
-        "content": 0.5,
+        "content_clear": 0.5,
         "armament": 2.0,
         "categories": 3.0,
         "categories_not_exact": 1.5,
         "country": 2.0,
-        "info.type": 2.0,
+        "propulsion": 2.0,
         "variants": 2.0,
     }
     query_builder = BooleanQuery.Builder()
@@ -217,6 +210,7 @@ def search_documents(query_text):
         print("Title:", doc.get("title"))
         print("Categories:", doc.get("categories"))
         print("Country:", doc.get("country"))
+
       
 
 
