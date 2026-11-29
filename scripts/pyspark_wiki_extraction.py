@@ -270,10 +270,7 @@ specs = F.col("specs")
 
 
 wiki_extracted_df = wiki_extracted_df.select(
-    F.coalesce(
-        F.when(F.trim(info["name"]) != "", info["name"]),
-        F.col("title"),
-    ).alias("title"),
+    F.col("title").alias("title"),
     "categories",
     "variants",
     F.regexp_extract(
@@ -383,9 +380,68 @@ merged_df = (
     )
 )
 
+
+merged_df_inner = (
+    original_site_df.alias("original")
+    .join(
+        wiki_extracted_df.alias("wiki"),
+        original_site_df["title_key"] == wiki_extracted_df["title_key"],
+        how="inner",
+    )
+    .select(
+        F.coalesce(
+            F.col("original.title"), F.col("wiki.title")
+        ).alias("title"),
+        F.coalesce(
+            F.col("original.year"), F.col("wiki.year")
+        ).alias("year"),
+        F.coalesce(
+            F.col("original.country"), F.col("wiki.country")
+        ).alias("country"),
+        F.coalesce(
+            F.col("original.content_clear"), F.col("wiki.first_section")
+        ).alias("content_clear"),
+        F.coalesce(
+            F.col("original.armament"), F.col("wiki.armament")
+        ).alias("armament"),
+        F.coalesce(
+            F.col("original.propulsion"), F.col("wiki.propulsion")
+        ).alias("propulsion"),
+        *[
+            F.coalesce(
+                F.col(f"original.{field_name}"),
+                F.col(f"wiki.{field_name}"),
+            ).alias(field_name)
+            for field_name in METRIC_PARAMETER_FIELDS
+        ],
+        F.col("wiki.title").alias("wiki_title"),
+
+
+        F.coalesce(
+            F.when(
+                F.size(F.col("original.role")) > 0,
+                F.concat_ws("; ", F.col("original.role")),
+            ),
+            F.col("wiki.categories"),
+        ).alias("categories"),
+        F.coalesce(
+            F.col("original.variants"),
+            F.transform(
+                F.map_entries(F.col("wiki.variants")),
+                lambda entry: F.concat_ws(
+                    " - ", entry["key"], entry["value"]
+                ),
+            ),
+        ).alias("variants"),
+        F.coalesce(
+            F.col("original.title_key"), F.col("wiki.title_key")
+        ).alias("title_key"),
+    )
+)
+
 print(original_site_df.count())
 print(merged_df.count())
-#print(merged_df_inner.count())
+print(merged_df_inner.count())
 
 
 #merged_df_inner.printSchema()

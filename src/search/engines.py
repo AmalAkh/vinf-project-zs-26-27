@@ -125,7 +125,12 @@ class SearchEngine:
             # The parsed corpus contains copies saved both with and without
             # the source host prefix, and with `_asp` in the route name.
             # Collapse those filename variants to the same page key.
-            normalized = Path(filename).stem.casefold()
+            document_filename, separator, record_number = filename.rpartition(":")
+            normalized = Path(document_filename if separator else filename).stem.casefold()
+            if separator:
+                # Spark stores many JSON records in each part file. Keep the
+                # record number so unrelated pages in the same shard differ.
+                normalized = f"{normalized}:{record_number}"
             for prefix in ("http___militaryfactory_com_", "https___militaryfactory_com_"):
                 if normalized.startswith(prefix):
                     normalized = normalized[len(prefix):]

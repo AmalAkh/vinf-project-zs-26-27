@@ -1,0 +1,225 @@
+====== Search Systems Evaluation ======
+
+===== Query 1: Carrier-capable multirole fighter aircraft =====
+
+==== Google search results (gold standard) ====
+^ Rank ^ Result ^
+| 1 | McDonnell Douglas F/A-18 Hornet |
+| 2 | Shenyang J-35 |
+| 3 | Saab JAS 39 Gripen |
+| 4 | Mitsubishi F-2 |
+| 5 | HAL TEDBF |
+| 6 | Sukhoi Su-33 |
+| 7 | Boeing F/A-XX |
+| 8 | Grumman F-14 Tomcat |
+| 9 | Westland Wyvern |
+| 10 | Mikoyan MiG-29K |
+
+==== My Own and PyLucene OR comparison ====
+Best My Own variant: **TF=log, normalization=Euclidean** (1 matching gold result).
+^ Rank ^ My Own result ^ PyLucene OR result ^
+| 1 | Arado Ar 234 (Blitz) | Focke-Wulf Projekt Kamikaze Carrier |
+| 2 | Rumpler C.VIII | Shuttle Carrier Aircraft |
+| 3 | Piaggio MPA (Multirole Patrol Aircraft) | Jupiter Fighter |
+| 4 | **Mikoyan MiG-29K (Fulcrum-D)** | FH Phantom |
+| 5 | Northrop Grumman X-47A Pegasus | A2N |
+| 6 | Northrop Grumman X-47B | 1MF |
+| 7 | Beriev Be-200 Altair | Gun-Carrier |
+| 8 | HAL AMCA (Advanced Medium Combat Aircraft) | New Fighter Aircraft (NFA) |
+| 9 | Ilyushin IL-214 MTA (Multirole Transport Aircraft) | GJ-11 / GJ-21 |
+| 10 | McDonnell Douglas CF-18 Hornet | Focke-Wulf Fw P.TSF (Turboprop Strike Fighter) |
+
+^ System ^ Recall ^ Precision ^ Accuracy ^
+| My Own (log, Euclidean) | 10% (1/10) | 10% (1/10) | 10% (1/10) |
+| PyLucene OR | 0% (0/10) | 0% (0/10) | 0% (0/10) |
+
+==== PyLucene AND ====
+^ Returned results ^ Recall ^ Precision ^ Accuracy ^
+| 0 | 0% (0/10) | 0% (0/0; no results) | 0% (0/10) |
+
+==== Conclusion ====
+My Own returned one gold-standard result, MiG-29K. Neither system ranked a listed aircraft in its top positions beyond that single My Own match; PyLucene OR returned no gold-standard results.
+
+===== Query 2: Next-generation stealth fighter aircraft under development =====
+
+==== Google search results (gold standard) ====
+^ Rank ^ Result ^
+| 1 | Future Combat Air System |
+| 2 | BAE Systems Tempest |
+| 3 | TAI TF Kaan |
+| 4 | Global Combat Air Programme |
+| 5 | Boeing F-47 |
+| 6 | KAI KF-21 Boramae |
+| 7 | Chengdu J-36 |
+| 8 | BAE Systems CAFD |
+| 9 | Mitsubishi F-X |
+| 10 | Tupolev PAK DA |
+
+==== My Own and PyLucene OR comparison ====
+Best My Own variant: **TF=log_avg, normalization=none** (2 matching gold results).
+^ Rank ^ My Own result ^ PyLucene OR result ^
+| 1 | AVIC J-35 | KF-21 Boramae |
+| 2 | Saab JAS 39 Gripen (Griffin) | Next-Generation Bomber |
+| 3 | **Boeing F-47 (NGAD)** | ''Next Objective'' |
+| 4 | Chengdu (AVIC) J-20 (Black Eagle) | Jupiter Fighter |
+| 5 | Lockheed Martin F-35 Lightning II | Gotha Go P.60A/B |
+| 6 | Lockheed Martin X-44 MANTA (Multi-Axis, No-Tail Aircraft) | Boeing 737 Next Generation |
+| 7 | **BAe Systems Tempest FCAS** | Focke-Wulf Fw P.TSF (Turboprop Strike Fighter) |
+| 8 | Messerschmitt Me P.1101 | New Fighter Aircraft (NFA) |
+| 9 | Boeing F-15SE (Silent Eagle) | Saab JAS 39 Gripen (Griffin) |
+| 10 | Shenyang (AVIC) J-11 (Flanker B+) | Supermarine Attacker |
+
+^ System ^ Recall ^ Precision ^ Accuracy ^
+| My Own (log_avg, none) | 20% (2/10) | 20% (2/10) | 20% (2/10) |
+| PyLucene OR | 10% (1/10) | 10% (1/10) | 10% (1/10) |
+
+==== PyLucene AND ====
+^ Rank ^ PyLucene AND result ^
+| 1 | Xian Y-20 (Kunpeng) |
+| 2 | Lockheed Martin F-35 Lightning II |
+| 3 | Sukhoi Su-57 (Felon) |
+| 4 | Saab JAS 39 Gripen (Griffin) |
+| 5 | Sukhoi Su-35 (Flanker-E / Super Flanker) |
+| 6 | Mikoyan MiG-29 (Fulcrum) |
+| 7 | Eurofighter Typhoon (EF2000) |
+| 8 | Boeing (BAe Systems / McDonnell Douglas) AV-8B Harrier II |
+| 9 | Fairchild Republic A-10 Thunderbolt II (Warthog) |
+^ Recall ^ Precision ^ Accuracy ^
+| 0% (0/10) | 0% (0/9) | 0% (0/10) |
+
+==== Conclusion ====
+My Own had the highest overlap, with Boeing F-47 and Tempest. PyLucene OR returned KF-21 Boramae, also present in the Google list. PyLucene AND returned nine documents but none of the gold-standard entries.
+
+===== Query 3: Military helicopters with coaxial counter-rotating rotors =====
+
+==== Google search results (gold standard) ====
+^ Rank ^ Result ^
+| 1 | Kamov Ka-50 |
+| 2 | Sikorsky X2 |
+| 3 | Sikorsky S-97 Raider |
+| 4 | Kamov Ka-27 |
+| 5 | Kamov Ka-25 |
+| 6 | Sikorsky–Boeing SB-1 Defiant |
+| 7 | Kamov Ka-92 |
+| 8 | Sikorsky S-69 |
+| 9 | Armed Aerial Scout |
+| 10 | Gyrodyne RON Rotorcycle |
+
+==== My Own and PyLucene OR comparison ====
+Best My Own variant: **TF=log, normalization=none** (2 matching gold results).
+^ Rank ^ My Own result ^ PyLucene OR result ^
+| 1 | ZHZ TD220 | Douglas B-26K Counter Invader (A-26B) |
+| 2 | **Kamov Ka-27 (Helix)** | **S-69/XH-59** |
+| 3 | Kamov Ka-65 Minoga | **S-97 Raider** |
+| 4 | Kamov Ka-175 | AVICopter AC311 |
+| 5 | Supermarine Spitfire | ZHZ TD220 |
+| 6 | Sikorsky MH-53 (Pave Low) | Brantly B-2 |
+| 7 | **Sikorsky S-97 Raider** | Kamov Ka-60 (Orca) / (Killer Whale) |
+| 8 | Hiller OH-23 Raven (Model UH-12) | HAL Dhruv (Polaris) |
+| 9 | Brantly B-2 | Bell Model 204 / Model 205 |
+| 10 | Airbus Helicopters NH90 | Airbus Helicopters AS532 (Super Puma / Cougar) |
+
+^ System ^ Recall ^ Precision ^ Accuracy ^
+| My Own (log, none) | 20% (2/10) | 20% (2/10) | 20% (2/10) |
+| PyLucene OR | 20% (2/10) | 20% (2/10) | 20% (2/10) |
+
+==== PyLucene AND ====
+^ Returned results ^ Recall ^ Precision ^ Accuracy ^
+| 0 | 0% (0/10) | 0% (0/0; no results) | 0% (0/10) |
+
+==== Conclusion ====
+My Own and PyLucene OR each matched two gold-standard results. PyLucene AND returned no results.
+
+===== Query 4: Maritime patrol aircraft designed for anti-submarine warfare =====
+
+==== Google search results (gold standard) ====
+^ Rank ^ Result ^
+| 1 | Ilyushin Il-38 |
+| 2 | Lockheed P-3 Orion |
+| 3 | Boeing P-8 Poseidon |
+| 4 | Tupolev Tu-142 |
+| 5 | Lockheed P-2 Neptune |
+| 6 | Bréguet 1150 Atlantic |
+| 7 | Kawasaki P-1 |
+| 8 | Lockheed CP-140 Aurora |
+| 9 | Shin Meiwa US-1A |
+| 10 | Hawker Siddeley Nimrod |
+
+==== My Own and PyLucene OR comparison ====
+Best My Own variant: **TF=log_avg, normalization=none** (2 matching gold results).
+^ Rank ^ My Own result ^ PyLucene OR result ^
+| 1 | Martin PBM Mariner | Piaggio MPA (Multirole Patrol Aircraft) |
+| 2 | TAI Meltem II (CN-235) | Airbus Military (CASA) CN-235 |
+| 3 | de Havilland DH.98 Mosquito | DH.6 |
+| 4 | Mitsubishi Q2M (Taiyo) | Consolidated PB4Y-2 Privateer |
+| 5 | Consolidated PB4Y-2 Privateer | PAL Aerospace P-4 |
+| 6 | **Lockheed P2V Neptune** | Airbus Military (EADS CASA) C-295 |
+| 7 | Beriev Be-42 Albatros (Mermaid) (A-40) | Bearhawk Patrol |
+| 8 | Kawasaki P-2J Neptune | Aerospatiale Alouette II |
+| 9 | **Boeing P-8 Poseidon** | Airbus Helicopters AS565 Panther |
+| 10 | Northrop Grumman MQ-4 Triton | Beriev Be-42 Albatros (Mermaid) (A-40) |
+
+^ System ^ Recall ^ Precision ^ Accuracy ^
+| My Own (log_avg, none) | 20% (2/10) | 20% (2/10) | 20% (2/10) |
+| PyLucene OR | 0% (0/10) | 0% (0/10) | 0% (0/10) |
+
+==== PyLucene AND ====
+^ Returned results ^ Recall ^ Precision ^ Accuracy ^
+| 0 | 0% (0/10) | 0% (0/0; no results) | 0% (0/10) |
+
+==== Conclusion ====
+My Own matched P-2 Neptune and P-8 Poseidon. PyLucene OR and AND returned no gold-standard results.
+
+===== Query 5: Strategic military transport aircraft capable of carrying heavy armored vehicles =====
+
+==== Google search results (gold standard) ====
+The input list repeats Airbus A400M Atlas at ranks 1 and 2. It is counted once for scoring, leaving nine unique gold-standard results.
+^ Rank ^ Result ^
+| 1 | Airbus A400M Atlas |
+| 2 | Airbus A400M Atlas (duplicate in source) |
+| 3 | Lockheed C-5 Galaxy |
+| 4 | Embraer C-390 Millennium |
+| 5 | Boeing C-17 Globemaster III |
+| 6 | Project Waler |
+| 7 | Transall C-160 |
+| 8 | M9 armored combat earthmover |
+| 8 | Fairchild C-119 Flying Boxcar |
+| 9 | Xi'an Y-20 |
+| 10 | Junkers Ju 88 |
+
+==== My Own and PyLucene OR comparison ====
+Best My Own variant: **TF=natural, normalization=none** (0 matching gold results; all variants tie).
+^ Rank ^ My Own result ^ PyLucene OR result ^
+| 1 | Ilyushin IL-214 MTA (Multirole Transport Aircraft) | Ilyushin IL-214 MTA (Multirole Transport Aircraft) |
+| 2 | AVICopter AC332 (Advanced Heavy Lifter - AHL) | General Aircraft Hamilcar |
+| 3 | Hybrid Air Vehicles Airlander 10 | Gotha Go.242 |
+| 4 | Ilyushin IL-76 (Candid) | **Fairchild C-119 Flying Boxcar** |
+| 5 | Mil Mi-8 (Hip) | K-8 Transport Seaplane |
+| 6 | Airbus Military (CASA) C-212 Aviocar | K-7 Transport Seaplane |
+| 7 | Bell UH-1 Iroquois (Huey) | Dornier Do 214 (P.192) |
+| 8 | Boeing B-17 Flying Fortress | Advanced Medium STOL Transport |
+| 9 | Airbus Military (EADS CASA) C-295 | Harbin Z-5 |
+| 10 | Dornier Do 214 (P.192) | Indian Regional Jet/Regional Transport Aircraft (RTA) |
+
+^ System ^ Recall ^ Precision ^ Accuracy ^
+| My Own (natural, none) | 0% (0/9) | 0% (0/10) | 0% (0/10) |
+| PyLucene OR | 11.1% (1/9) | 10% (1/10) | 10% (1/10) |
+
+==== PyLucene AND ====
+^ Returned results ^ Recall ^ Precision ^ Accuracy ^
+| 0 | 0% (0/9) | 0% (0/0; no results) | 0% (0/10) |
+
+==== Conclusion ====
+PyLucene OR matched Fairchild C-119 Flying Boxcar, while My Own returned no gold-standard entries. The duplicate A400M in the source gold list was counted once.
+
+===== Metric definitions =====
+
+Gold-standard names are matched by aircraft identity, allowing clear name variants such as S-69/XH-59 and Lockheed P2V Neptune/Lockheed P-2 Neptune. For scoring, duplicate gold entries are deduplicated. Recall = matching returned results / unique gold results; precision = matching returned results / returned results. Accuracy is calculated over the 10 result slots as correct relevance labels / 10; since only retrieved slots are available and every slot receives a relevance label, this equals precision. For a system returning zero results, precision is shown as 0% (no retrieved results). Scores count exact identity matches; broader related-aircraft families are not counted.
+
+===== Best-score comparison =====
+^ Query ^ Best My Own variant ^ My Own Recall ^ My Own Precision ^ My Own Accuracy ^ PyLucene OR Recall ^ PyLucene OR Precision ^ PyLucene OR Accuracy ^ Higher score ^
+| Carrier-capable multirole fighter aircraft | log, Euclidean | 10% | 10% | 10% | 0% | 0% | 0% | My Own |
+| Next-generation stealth fighter aircraft under development | log_avg, none | 20% | 20% | 20% | 10% | 10% | 10% | My Own |
+| Military helicopters with coaxial counter-rotating rotors | log, none | 20% | 20% | 20% | 20% | 20% | 20% | Tie |
+| Maritime patrol aircraft designed for anti-submarine warfare | log_avg, none | 20% | 20% | 20% | 0% | 0% | 0% | My Own |
+| Strategic military transport aircraft capable of carrying heavy armored vehicles | natural, none (tie across variants) | 0% | 0% | 0% | 11.1% | 10% | 10% | PyLucene OR |

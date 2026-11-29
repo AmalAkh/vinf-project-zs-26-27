@@ -210,13 +210,13 @@ def search_documents(query_text):
     parser = create_query_parser(analyzer)
 
     field_boosts = {
-        "title": 3.0,
-        "content_clear": 0.5,
+        "title": 2.0,
+        "content_clear": 1.0,
         "armament": 2.0,
-        "categories": 3.0,
+        "categories": 2.0,
         "categories_not_exact": 1.5,
         "country": 2.0,
-        "propulsion": 2.0,
+        "propulsion": 1.5,
         "variants": 2.0,
     }
     query_builder = BooleanQuery.Builder()
