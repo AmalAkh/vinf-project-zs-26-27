@@ -127,6 +127,21 @@ def create_document(record):
     return doc
 
 
+def document_dedupe_key(record):
+    """Return a stable identity for a joined record."""
+    title_key = record.get("title_key")
+    if title_key is not None and str(title_key).strip():
+        return str(title_key).strip().casefold()
+
+    title = record.get("title")
+    if title is not None and str(title).strip():
+        return str(title).strip().casefold()
+
+    # Records without a title can still be de-duplicated when their contents
+    # are identical.
+    return json.dumps(record, sort_keys=True, ensure_ascii=False)
+
+
 def create_query_parser(analyzer):
     parser = StandardQueryParser(analyzer)
 
@@ -148,6 +163,8 @@ def index_documents():
 
     writer = IndexWriter(directory, config)
     count = 0
+    skipped_duplicates = 0
+    seen_keys = set()
 
     try:
         for file_path in DATA_DIR.glob("*.json"):
@@ -157,6 +174,12 @@ def index_documents():
                         continue
 
                     record = json.loads(line)
+                    dedupe_key = document_dedupe_key(record)
+                    if dedupe_key in seen_keys:
+                        skipped_duplicates += 1
+                        continue
+
+                    seen_keys.add(dedupe_key)
                     writer.addDocument(create_document(record))
                     count += 1
 
@@ -165,7 +188,9 @@ def index_documents():
         writer.close()
         directory.close()
 
-    print(f"Indexed {count} documents.")
+    print(
+        f"Indexed {count} documents; skipped {skipped_duplicates} duplicates."
+    )
 
 
 def search_documents(query_text):

@@ -25,6 +25,9 @@ class SearchEngine:
 
     
     def search(self, query:str, tf_mode:TF_MODE = "natural", query_mode:QUERY_MODE="or", use_cosine:bool=False, normalize:bool=False):
+        if query_mode not in ("or", "and"):
+            raise ValueError(f"Unsupported query mode: {query_mode!r}. Expected 'or' or 'and'.")
+
         query_tokens = list(set(prepare_for_indexing(query.lower())))
         
         numerical_tokens = convert_string_tokens_to_num(query_tokens, self._index.tokens_to_num)

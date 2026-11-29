@@ -22,7 +22,7 @@ CONFIGURATIONS = (
     ("log", True),
     ("log_avg", True),
 )
-QUERY_MODES = ("and", "or")
+QUERY_MODES = ("or",)
 
 
 def read_queries(path: Path) -> list[str]:
