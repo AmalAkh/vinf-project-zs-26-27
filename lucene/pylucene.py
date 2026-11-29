@@ -57,7 +57,7 @@ DOUBLE_FIELDS = {
 
 # Text field
 TEXT_FIELDS = {
-    "propulsion", "armament",
+    "propulsion", "armament", "variants",
     "content_clear"
 }
 
@@ -66,11 +66,19 @@ def flatten(data, prefix=""):
     for key, value in data.items():
         name = f"{prefix}.{key}" if prefix else key
 
-        if name == "variants" and isinstance(value, dict):
-            for variant_name, description in value.items():
-                variant_text = f"{variant_name} {description or ''}".strip()
-                if variant_text:
-                    yield name, variant_text
+        if name == "variants":
+            if isinstance(value, dict):
+                variants = (
+                    f"{variant_name} {description or ''}".strip()
+                    for variant_name, description in value.items()
+                )
+            elif isinstance(value, list):
+                variants = (str(variant) for variant in value if variant)
+            else:
+                variants = [str(value)]
+            variant_text = " ".join(variants)
+            if variant_text:
+                yield name, variant_text
         elif isinstance(value, dict):
             yield from flatten(value, name)
         elif isinstance(value, list):

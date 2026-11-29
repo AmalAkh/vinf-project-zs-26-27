@@ -84,9 +84,10 @@ class TextIndex:
 
 class Indexer:
 
-    def __init__(self, input_path:str, output_path:str):
+    def __init__(self, input_path:str, output_path:str, multiline_json:bool=False):
         self.input_path = input_path
         self.output_path = output_path
+        self.multiline_json = multiline_json
 
         self._token_to_num = dict()
         self._num_to_token = []
@@ -128,28 +129,41 @@ class Indexer:
         self._reverse_document_mapping = [id for _, id in enumerate(sorted_ids)]
 
     def index(self, save_index:bool=True):
-        self._create_document_mapping(os.listdir(self.input_path))
-        count_processed = 0
-        for idx, filename in enumerate(self._reverse_document_mapping):
+        documents = []
+        for filename in sorted(os.listdir(self.input_path)):
+            if not filename.endswith(".json"):
+                continue
             with open(os.path.join(self.input_path, filename), 'r', encoding="utf-8") as f:
                 try:
-                    page = json.load(f)
+                    if self.multiline_json:
+                        records = [(line_number, json.loads(line)) for line_number, line in enumerate(f, 1) if line.strip()]
+                    else:
+                        records = [(1, json.load(f))]
                 except UnicodeDecodeError:
-                    print(f"Problem with {idx}")
+                    print(f"Problem with {filename}")
                     continue
 
-                if page["content_clear"] == "":
-                    continue
-                count_processed+=1
-                print(f"Processed: {count_processed}")
-                
-                self._index_page(idx, self._generate_full_text_for_indexing(page))
+            for line_number, page in records:
+                document_name = filename if len(records) == 1 else f"{filename}:{line_number}"
+                documents.append((document_name, page))
+
+        self._create_document_mapping([name for name, _ in documents])
+        count_processed = 0
+        for document_name, page in documents:
+            idx = self._document_mapping[document_name]
+            if page["content_clear"] == "":
+                continue
+            count_processed+=1
+            print(f"Processed: {count_processed}")
+
+            self._index_page(idx, self._generate_full_text_for_indexing(page))
 
         if save_index:
             self.save_index()
 
     def _generate_full_text_for_indexing(self, record:dict[str,any]):
-        return f"{record["title"]*10} {record["content_clear"]} {'\n'.join(record["variants"])} {'\n'.join(record["paramaters"])} {record["armament"]} {'\n'.join(record["role"])} {record["country"]} {record["year"]}"
+       
+        return f"{record["title"]*10} {record["content_clear"]} {'\n'.join(record["variants"])} {record.get('maximum_speed_kph', '')} {record.get('cruise_speed_kph', '')} {record.get('length_m', '')} {record.get('height_m', '')} {record["armament"]} {record.get('categories', '')} {record.get('country', '')} {record["year"]}"
     def save_index(self):
        
         with open(os.path.join(self.output_path,"index.json"), "w") as file:

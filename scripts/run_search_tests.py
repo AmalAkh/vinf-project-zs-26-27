@@ -13,7 +13,7 @@ from src.search.utils import get_title_by_filename
 
 QUERY_FILE = PROJECT_ROOT / "data" / "test_queries.txt"
 OUTPUT_FILE = PROJECT_ROOT / "data" / "search_results.txt"
-PARSED_DATA_DIR = PROJECT_ROOT / "data" / "parsed"
+PARSED_DATA_DIR = PROJECT_ROOT / "data" / "spark_output" / "aircraft_articles_after_join"
 
 CONFIGURATIONS = (
     ("natural", False),

@@ -270,7 +270,10 @@ specs = F.col("specs")
 
 
 wiki_extracted_df = wiki_extracted_df.select(
-    info["name"].alias("title"),
+    F.coalesce(
+        F.when(F.trim(info["name"]) != "", info["name"]),
+        F.col("title"),
+    ).alias("title"),
     "categories",
     "variants",
     F.regexp_extract(

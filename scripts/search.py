@@ -12,7 +12,7 @@ if __name__ == "__main__":
     while True:
         query = input("Search query:")
         results = search_engine.search(query, query_mode="or", tf_mode="log", use_cosine=True, normalize=False)
-        parsed_files_folder = "../data/parsed"
+        parsed_files_folder = PROJECT_ROOT / "data" / "spark_output" / "aircraft_articles_after_join"
         print()
         for idx, result in enumerate(results):
             print(f"{idx+1}. {result[1]:.8f} {get_title_by_filename(result[0], parsed_files_folder)}")

@@ -81,7 +81,16 @@ def compute_tf_idf_score(tfs:dict[int, float],idfs:list[int, float], document_le
 
 
 def get_title_by_filename(filename:str, folder:str|Path):
-    with open(os.path.join(folder, filename), 'r') as file:
+    document_filename, separator, line_number = filename.rpartition(":")
+    if not separator:
+        document_filename = filename
+    path = os.path.join(folder, document_filename)
+    with open(path, 'r', encoding="utf-8") as file:
+        if separator:
+            for current_line, line in enumerate(file, 1):
+                if current_line == int(line_number):
+                    return json.loads(line)["title"]
+            raise IndexError(f"Line {line_number} not found in {path}")
         return json.load(file)["title"]
 
 
